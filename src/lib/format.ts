@@ -14,7 +14,7 @@ export const langColor = (l: string | null | undefined) => (l && LANG_COLORS[l])
 export const SERIES = { claude: "#e76624", human: "#338ced" };
 
 const rtf = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
-export function relative(iso: string | null | undefined, now = Date.now()) {
+export function relative(iso: string | null | undefined, now: number) {
   if (!iso) return "—";
   const diff = (new Date(iso).getTime() - now) / 1000;
   const abs = Math.abs(diff);

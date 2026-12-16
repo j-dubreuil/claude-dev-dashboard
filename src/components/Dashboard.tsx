@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useTransition } from "react";
 import type { Alert, DashboardData, Project } from "@/lib/types";
 import { ActivityChart, Sparkline } from "./ActivityChart";
 import { LANG_COLORS, OTHER_COLOR, SERIES, langColor, pct, relative } from "@/lib/format";
@@ -9,7 +9,27 @@ import { refreshAction } from "@/app/actions";
 type Sort = "activity" | "commits" | "name" | "alerts";
 type View = "cards" | "table";
 
+/** Heure de référence : celle des données au rendu serveur, puis l'heure réelle côté navigateur. */
+const NowContext = createContext(0);
+const useNow = () => useContext(NowContext);
+
 export function Dashboard({ data }: { data: DashboardData }) {
+  const [now, setNow] = useState(() => Date.parse(data.generatedAt));
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <NowContext.Provider value={now}>
+      <DashboardInner data={data} />
+    </NowContext.Provider>
+  );
+}
+
+function DashboardInner({ data }: { data: DashboardData }) {
+  const now = useNow();
   const [query, setQuery] = useState("");
   const [langs, setLangs] = useState<string[]>([]);
   const [status, setStatus] = useState<string>("tous");
@@ -101,7 +121,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
             <a className="underline decoration-[var(--border)] underline-offset-4 hover:text-[var(--text-1)]" href={`https://github.com/${data.owner}`}>
               @{data.owner}
             </a>{" "}
-            · mis à jour {relative(data.generatedAt)}
+            · mis à jour {relative(data.generatedAt, now)}
           </p>
         </div>
         <button
@@ -405,6 +425,7 @@ const STATUS_PILL: Record<Project["status"], string> = {
 };
 
 function ProjectCard({ p }: { p: Project }) {
+  const now = useNow();
   const [open, setOpen] = useState(false);
   const color = langColor(p.language);
   return (
@@ -461,7 +482,7 @@ function ProjectCard({ p }: { p: Project }) {
 
       {p.lastCommit && (
         <a href={p.lastCommit.url} target="_blank" rel="noreferrer" className="mt-4 block rounded-lg bg-[var(--bg)] px-3 py-2 text-xs hover:bg-[var(--surface-2)]">
-          <span className="text-[var(--text-3)]">Dernier commit {relative(p.lastCommit.date)}</span>
+          <span className="text-[var(--text-3)]">Dernier commit {relative(p.lastCommit.date, now)}</span>
           {p.lastCommit.byClaude && <span className="ml-2" style={{ color: SERIES.claude }}>✻ Claude</span>}
           <span className="mt-0.5 block truncate text-[var(--text-1)]">{p.lastCommit.message}</span>
         </a>
@@ -504,7 +525,7 @@ function ProjectCard({ p }: { p: Project }) {
               <ul className="space-y-1">
                 {p.recentCommits.slice(0, 5).map((c) => (
                   <li key={c.sha} className="flex gap-2">
-                    <span className="w-16 shrink-0 text-[var(--text-3)]">{relative(c.date)}</span>
+                    <span className="w-16 shrink-0 text-[var(--text-3)]">{relative(c.date, now)}</span>
                     <a href={c.url} target="_blank" rel="noreferrer" className="truncate text-[var(--text-2)] hover:text-[var(--text-1)]">
                       {c.message}
                     </a>
@@ -514,7 +535,7 @@ function ProjectCard({ p }: { p: Project }) {
             </div>
           )}
           <p className="text-[var(--text-3)]">
-            Créé {relative(p.createdAt)} · branche <code>{p.defaultBranch}</code>
+            Créé {relative(p.createdAt, now)} · branche <code>{p.defaultBranch}</code>
             {p.release && (
               <>
                 {" "}· version{" "}
@@ -556,6 +577,7 @@ function LinkBtn({ href, children }: { href: string; children: React.ReactNode }
 }
 
 function ProjectTable({ projects }: { projects: Project[] }) {
+  const now = useNow();
   return (
     <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
       <table className="w-full min-w-[760px] text-left text-sm">
@@ -593,7 +615,7 @@ function ProjectTable({ projects }: { projects: Project[] }) {
                   <StatusDot state={p.ci.state} /> {CI_LABEL[p.ci.state]}
                 </span>
               </td>
-              <td className="px-4 py-3 text-[var(--text-2)]">{relative(p.lastCommit?.date ?? p.pushedAt)}</td>
+              <td className="px-4 py-3 text-[var(--text-2)]">{relative(p.lastCommit?.date ?? p.pushedAt, now)}</td>
             </tr>
           ))}
         </tbody>
