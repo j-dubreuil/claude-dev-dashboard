@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "refresh-github": {
+      "schedule": "0 * * * *",
+      "path": "/api/refresh",
+      "timezone": "Europe/Paris"
+    }
+  }
+}
