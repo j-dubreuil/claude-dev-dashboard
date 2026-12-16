@@ -24,3 +24,8 @@ npm install
 DASHBOARD_DEMO=1 npm run dev   # données fictives, sans appel à GitHub
 npm run dev                    # vraies données (GITHUB_TOKEN conseillé)
 ```
+
+## Déploiement
+
+Projet Vercel `claude-dev-dashboard` (équipe j-dubreuil's projects), relié à ce dépôt :
+chaque push sur `main` déploie en production. L'actualisation horaire est déclarée dans `vercel.json` (`schedules`).
