@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { Dashboard } from "@/components/Dashboard";
 import { getDashboard } from "@/lib/dashboard";
 
+// Rendu à la demande : les données viennent du cache « github » (voir lib/dashboard.ts).
+export const dynamic = "force-dynamic";
+
 async function DashboardData() {
   const data = await getDashboard();
   return <Dashboard data={data} />;

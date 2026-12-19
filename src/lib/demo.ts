@@ -35,6 +35,6 @@ export function demoData(weekStarts: string[], now: number): DashboardData {
   ];
   return {
     owner: "demo", generatedAt: new Date(now).toISOString(), projects, weekStarts, errors: [],
-    authenticated: true, vercelConnected: true, rateLimited: false,
+    authenticated: true, vercelConnected: true, rateLimited: false, host: process.env.VERCEL ? "vercel" : "cloudflare",
   };
 }

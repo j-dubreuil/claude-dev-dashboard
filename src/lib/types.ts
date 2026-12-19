@@ -76,4 +76,6 @@ export interface DashboardData {
   authenticated: boolean;
   vercelConnected: boolean;
   rateLimited: boolean;
+  /** Hébergeur du tableau de bord, pour les messages de configuration. */
+  host: "vercel" | "cloudflare";
 }

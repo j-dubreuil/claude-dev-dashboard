@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "claude-dev-dashboard",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // Auto-référence exigée par OpenNext (le nom doit être celui du Worker)
+    { "binding": "WORKER_SELF_REFERENCE", "service": "claude-dev-dashboard" }
+  ],
+  "kv_namespaces": [
+    { "binding": "NEXT_INC_CACHE_KV", "id": "27bb548180694743887d84b5c129cda3" },
+    { "binding": "NEXT_TAG_CACHE_KV", "id": "2c88a6fc53bc46ed902f0c87d9e362e3" }
+  ],
+  // Actualisation des données GitHub toutes les heures
+  "triggers": { "crons": ["0 * * * *"] },
+  "vars": { "GITHUB_OWNER": "j-dubreuil" },
+  // Secrets à définir : GITHUB_TOKEN, CRON_SECRET (optionnel : VERCEL_TOKEN, VERCEL_TEAM_ID, VERCEL_TEAM_SLUG)
+  "observability": { "enabled": true }
+}

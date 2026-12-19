@@ -1,4 +1,4 @@
-import { cacheLife, cacheTag } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { OWNER, PROJECTS, platformFor } from "@/config/projects";
 import {
   RateLimitError,
@@ -151,11 +151,7 @@ async function buildProject(
   };
 }
 
-/** Données du tableau de bord, mises en cache une heure (tag « github »). */
-export async function getDashboard(): Promise<DashboardData> {
-  "use cache";
-  cacheTag("github");
-
+async function computeDashboard(): Promise<DashboardData> {
   const now = Date.now();
   const thisWeek = startOfWeek(new Date(now));
   const weekStarts = Array.from({ length: WEEKS }, (_, i) => new Date(thisWeek.getTime() - (WEEKS - 1 - i) * 7 * DAY));
@@ -163,7 +159,6 @@ export async function getDashboard(): Promise<DashboardData> {
   let rateLimited = false;
 
   if (process.env.DASHBOARD_DEMO === "1") {
-    cacheLife("minutes");
     return demoData(weekStarts.map((d) => d.toISOString()), now);
   }
 
@@ -184,10 +179,6 @@ export async function getDashboard(): Promise<DashboardData> {
     else errors.push((e as Error).message);
   }
 
-  // Données incomplètes : on ne les garde que 5 minutes.
-  if (rateLimited || errors.length || projects.length === 0) cacheLife("minutes");
-  else cacheLife("hours");
-
   projects.sort((a, b) => +new Date(b.lastCommit?.date ?? b.pushedAt) - +new Date(a.lastCommit?.date ?? a.pushedAt));
 
   return {
@@ -199,5 +190,50 @@ export async function getDashboard(): Promise<DashboardData> {
     authenticated: !!process.env.GITHUB_TOKEN,
     vercelConnected: deployments !== null,
     rateLimited,
+    host: process.env.VERCEL ? "vercel" : "cloudflare",
   };
+}
+
+class IncompleteData extends Error {}
+let lastPartial: DashboardData | null = null;
+
+const isIncomplete = (d: DashboardData) => d.rateLimited || d.errors.length > 0 || d.projects.length === 0;
+
+/** Données complètes : gardées une heure. Les données incomplètes ne sont jamais stockées ici. */
+const fullCache = unstable_cache(
+  async () => {
+    const data = await computeDashboard();
+    if (isIncomplete(data)) {
+      lastPartial = data;
+      throw new IncompleteData();
+    }
+    return data;
+  },
+  ["dashboard"],
+  { tags: ["github"], revalidate: 3600 },
+);
+
+/** Données incomplètes (limite d'API, erreurs) : gardées seulement 5 minutes. */
+const partialCache = unstable_cache(
+  async () => {
+    const data = lastPartial ?? (await computeDashboard());
+    lastPartial = null;
+    return data;
+  },
+  ["dashboard-partial"],
+  { tags: ["github"], revalidate: 300 },
+);
+
+/**
+ * Données du tableau de bord (tag « github »), avec le cache « classique » (unstable_cache),
+ * compatible Vercel et Cloudflare Workers (OpenNext).
+ * Actualisation : tâche planifiée horaire (/api/refresh) ou bouton « Actualiser ».
+ */
+export async function getDashboard(): Promise<DashboardData> {
+  try {
+    return await fullCache();
+  } catch (e) {
+    if (e instanceof IncompleteData || lastPartial) return partialCache();
+    throw e;
+  }
 }

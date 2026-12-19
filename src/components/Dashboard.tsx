@@ -288,7 +288,7 @@ function Notices({ data }: { data: DashboardData }) {
         >
           Créer le jeton
         </a>{" "}
-        puis ajoutez-le comme variable <code>GITHUB_TOKEN</code> dans les réglages du projet Vercel.
+        puis ajoutez-le comme variable <code>GITHUB_TOKEN</code> {data.host === "vercel" ? "dans les réglages du projet Vercel" : "en secret du Worker Cloudflare (wrangler secret put GITHUB_TOKEN)"}.
       </>,
     );
   if (data.rateLimited)
