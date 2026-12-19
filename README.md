@@ -41,8 +41,8 @@ construit avec [OpenNext](https://opennext.js.org/cloudflare) (`open-next.config
 - Secrets : `npx wrangler secret put GITHUB_TOKEN` (indispensable : les IP de Cloudflare sont partagées et
   la limite publique de l’API GitHub y est vite atteinte), `CRON_SECRET` (déjà défini), optionnellement `VERCEL_TOKEN`…
 - Déploiement manuel : `npm run deploy`. Automatique à chaque push sur `main` via
-  `.github/workflows/deploy-cloudflare.yml`, dès que les secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`
-  sont ajoutés au dépôt.
+  `.github/workflows/deploy-cloudflare.yml`, dès que le secret `CLOUDFLARE_API_TOKEN`
+  est ajouté au dépôt (l'identifiant de compte est dans `wrangler.jsonc`).
 
 Le cache utilise `unstable_cache` plutôt que `"use cache"` : les Cache Components ne fonctionnent pas encore
 sur le runtime Workers. Données complètes gardées une heure, incomplètes (limite d’API, erreurs) cinq minutes.
