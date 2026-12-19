@@ -48,7 +48,7 @@ async function settle<T>(p: Promise<T>, fallback: T, errs: string[], label: stri
   }
 }
 
-async function buildProject(
+export async function buildProject(
   repo: GhRepo,
   now: number,
   weekStarts: Date[],
@@ -151,6 +151,48 @@ async function buildProject(
   };
 }
 
+type Fetcher = { fetch: typeof fetch };
+
+/**
+ * Sur Cloudflare Workers : auto-référence du Worker (binding WORKER_SELF_REFERENCE).
+ * Une invocation de Worker est limitée à 50 sous-requêtes sur l'offre gratuite ; chaque dépôt
+ * est donc collecté dans sa propre invocation (/api/project). Ailleurs (Vercel, next dev) : null.
+ */
+async function selfWorker(): Promise<Fetcher | null> {
+  if (process.env.VERCEL || !process.env.CRON_SECRET) return null;
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const env = getCloudflareContext().env as unknown as Record<string, unknown>;
+    return (env.WORKER_SELF_REFERENCE as Fetcher | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function buildProjectRemote(
+  self: Fetcher,
+  repo: GhRepo,
+  now: number,
+  weekStarts: Date[],
+  deployments: Map<string, Deployment> | null,
+  errors: string[],
+): Promise<Project> {
+  const res = await self.fetch("https://self.internal/api/project", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.CRON_SECRET}` },
+    body: JSON.stringify({
+      repo,
+      now,
+      weekStarts: weekStarts.map((d) => d.toISOString()),
+      deployments: deployments ? [...deployments] : null,
+    }),
+  });
+  if (!res.ok) throw new Error(`Collecte de ${repo.name} : HTTP ${res.status}`);
+  const out = (await res.json()) as { project: Project; errors: string[] };
+  errors.push(...out.errors);
+  return out.project;
+}
+
 async function computeDashboard(): Promise<DashboardData> {
   const now = Date.now();
   const thisWeek = startOfWeek(new Date(now));
@@ -172,7 +214,12 @@ async function computeDashboard(): Promise<DashboardData> {
   let projects: Project[] = [];
   try {
     const repos = (await listRepos(OWNER)).filter((r) => !r.fork && !PROJECTS[r.name]?.hidden);
-    projects = await pool(repos, 4, (r) => buildProject(r, now, weekStarts, deployments, errors));
+    const self = await selfWorker();
+    projects = await pool(repos, 4, (r) =>
+      self
+        ? buildProjectRemote(self, r, now, weekStarts, deployments, errors)
+        : buildProject(r, now, weekStarts, deployments, errors),
+    );
     rateLimited = projects.some((p) => p.partial) && errors.length === 0;
   } catch (e) {
     if (e instanceof RateLimitError) rateLimited = true;
