@@ -5,10 +5,26 @@
     },
     "mattpocock": {
       "source": { "source": "github", "repo": "mattpocock/skills" }
+    },
+    "superpowers-dev": {
+      "source": { "source": "github", "repo": "obra/superpowers" }
+    },
+    "ecc": {
+      "source": { "source": "github", "repo": "affaan-m/everything-claude-code" }
+    },
+    "ui-ux-pro-max-skill": {
+      "source": { "source": "github", "repo": "nextlevelbuilder/ui-ux-pro-max-skill" }
+    },
+    "thedotmack": {
+      "source": { "source": "github", "repo": "thedotmack/claude-mem" }
     }
   },
   "enabledPlugins": {
     "ponytail@ponytail": true,
-    "mattpocock-skills@mattpocock": true
+    "mattpocock-skills@mattpocock": true,
+    "superpowers@superpowers-dev": true,
+    "ecc@ecc": true,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": true,
+    "claude-mem@thedotmack": true
   }
 }
