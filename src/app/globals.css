@@ -1,31 +1,73 @@
 @import "tailwindcss";
 
-/* Thème sombre unique, couleurs de graphique validées contre --surface. */
+/* Identité du portfolio : bleu de plan, blanc, jaune de ligne. Thème clair et sombre. */
 :root {
-  color-scheme: dark;
-  --bg: #0d0f13;
-  --surface: #15171c;
-  --surface-2: #1d2027;
-  --border: #262a33;
-  --grid: #23272f;
-  --text-1: #eef0f3;
-  --text-2: #a3a9b4;
-  --text-3: #6b717c;
-  --accent: #e76624;
+  color-scheme: light dark;
+  --bg: #f4f6fc;
+  --surface: #ffffff;
+  --surface-2: #e8eeff;
+  --border: #c5cfe8;
+  --grid: #dde3f2;
+  --text-1: #111c3d;
+  --text-2: #46506f;
+  --text-3: #5d6785;
+  --accent: #1c46c9;
+  --bandeau: #1c46c9;
+  --jaune: #ffd138;
+  --ok: #0a7d24;
+  --ko: #c62828;
+  --warn: #8a5a00;
+  --info: #5d6785;
+  --pastille-ok: #2fb34a;
+  --pastille-ko: #e5484d;
+  --pastille-warn: #ffd138;
+  --pastille-none: #9aa3bd;
+  --termine: #6941c6;
+  --serie-claude: #1c46c9;
+  --serie-human: #8796bd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1430;
+    --surface: #121f47;
+    --surface-2: #1c2c5e;
+    --border: #2a3b70;
+    --grid: #22325f;
+    --text-1: #eef2ff;
+    --text-2: #b4c0e0;
+    --text-3: #8f9cc4;
+    --accent: #a9c4ff;
+    --bandeau: #14369f;
+    --ok: #5fd37a;
+    --ko: #ff8a80;
+    --warn: #ffd138;
+    --info: #8f9cc4;
+    --pastille-none: #5b6893;
+    --termine: #b9a4ff;
+    --serie-claude: #ffd138;
+    --serie-human: #6f80b3;
+  }
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-barlow);
+  --font-titre: var(--font-barlow-titre);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background:
-    radial-gradient(1200px 500px at 10% -10%, rgba(231, 102, 36, 0.08), transparent 60%),
-    radial-gradient(900px 400px at 100% 0%, rgba(51, 140, 237, 0.07), transparent 60%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text-1);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-barlow), system-ui, sans-serif;
+}
+
+h1, h2 {
+  font-family: var(--font-barlow-titre), var(--font-barlow), sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 code {

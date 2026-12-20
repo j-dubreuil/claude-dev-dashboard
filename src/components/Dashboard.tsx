@@ -108,165 +108,168 @@ function DashboardInner({ data }: { data: DashboardData }) {
   const toggleLang = (l: string) => setLangs((s) => (s.includes(l) ? s.filter((x) => x !== l) : [...s, l]));
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+    <>
       {/* En-tête */}
-      <header className="flex flex-col gap-4 py-8 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--accent)]">Atelier Claude</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--text-1)] sm:text-4xl">
-            Mes développements
-          </h1>
-          <p className="mt-2 text-sm text-[var(--text-2)]">
-            {data.projects.length} dépôts de{" "}
-            <a className="underline decoration-[var(--border)] underline-offset-4 hover:text-[var(--text-1)]" href={`https://github.com/${data.owner}`}>
-              @{data.owner}
-            </a>{" "}
-            · mis à jour {relative(data.generatedAt, now)}
-          </p>
+      <header className="mb-6 border-b-[6px] border-[var(--jaune)] bg-[var(--bandeau)] text-white">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--jaune)]">Atelier Claude</p>
+            <h1 className="mt-1 text-4xl font-semibold tracking-tight sm:text-5xl">
+              Mes développements
+            </h1>
+            <p className="mt-2 text-sm text-[#dfe8ff]">
+              {data.projects.length} dépôts de{" "}
+              <a className="underline decoration-[#a9c4ff] underline-offset-4 hover:text-white" href={`https://github.com/${data.owner}`}>
+                @{data.owner}
+              </a>{" "}
+              · mis à jour {relative(data.generatedAt, now)}
+            </p>
+          </div>
+          <button
+            onClick={() => startTransition(() => refreshAction())}
+            disabled={pending}
+            className="inline-flex items-center gap-2 self-start rounded-md bg-[var(--jaune)] px-4 py-2 text-sm font-semibold text-[#111c3d] transition hover:bg-[#ffe07a] focus-visible:outline-[var(--jaune)] disabled:opacity-60 sm:self-auto"
+          >
+            <span className={pending ? "animate-spin" : ""} aria-hidden>
+              ↻
+            </span>
+            {pending ? "Actualisation…" : "Actualiser"}
+          </button>
         </div>
-        <button
-          onClick={() => startTransition(() => refreshAction())}
-          disabled={pending}
-          className="inline-flex items-center gap-2 self-start rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--text-1)] transition hover:border-[var(--accent)] disabled:opacity-60 sm:self-auto"
-        >
-          <span className={pending ? "animate-spin" : ""} aria-hidden>
-            ↻
-          </span>
-          {pending ? "Actualisation…" : "Actualiser"}
-        </button>
       </header>
+      <main className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <Notices data={data} />
 
-      <Notices data={data} />
+        {/* Indicateurs */}
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Kpi label="Projets actifs" value={`${kpi.active}`} sub={`sur ${kpi.total} · commit < 30 j`} />
+          <Kpi
+            label="Commits (30 j)"
+            value={`${kpi.commits}`}
+            sub={
+              <>
+                <span style={{ color: SERIES.claude }}>■</span> {kpi.claudePct} % avec Claude
+              </>
+            }
+          />
+          <Kpi label="Pull requests ouvertes" value={`${kpi.prs}`} sub={`dont ${kpi.claudePrs} par Claude`} />
+          <Kpi
+            label="Intégration continue"
+            value={kpi.ciFail ? `${kpi.ciFail} en échec` : `${kpi.ciOk} OK`}
+            tone={kpi.ciFail ? "critical" : "good"}
+            sub={`${kpi.deployed} ${kpi.deployed > 1 ? "projets" : "projet"} en ligne`}
+          />
+        </section>
 
-      {/* Indicateurs */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Projets actifs" value={`${kpi.active}`} sub={`sur ${kpi.total} · commit < 30 j`} />
-        <Kpi
-          label="Commits (30 j)"
-          value={`${kpi.commits}`}
-          sub={
-            <>
-              <span style={{ color: SERIES.claude }}>■</span> {kpi.claudePct} % avec Claude
-            </>
-          }
-        />
-        <Kpi label="Pull requests ouvertes" value={`${kpi.prs}`} sub={`dont ${kpi.claudePrs} par Claude`} />
-        <Kpi
-          label="Intégration continue"
-          value={kpi.ciFail ? `${kpi.ciFail} en échec` : `${kpi.ciOk} OK`}
-          tone={kpi.ciFail ? "critical" : "good"}
-          sub={`${kpi.deployed} ${kpi.deployed > 1 ? "projets" : "projet"} en ligne`}
-        />
-      </section>
-
-      {/* Graphiques + alertes */}
-      <section className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Panel className="lg:col-span-2" title="Activité sur 12 semaines" right={<Legend />}>
-          <ActivityChart weekStarts={data.weekStarts} weekly={weekly} />
-        </Panel>
-        <Panel title="Langages (volume de code)">
-          <ul className="space-y-2.5">
-            {langShare.map((r) => (
-              <li key={r.lang} className="text-sm">
-                <div className="flex justify-between text-[var(--text-2)]">
-                  <span className="text-[var(--text-1)]">{r.lang}</span>
-                  <span className="tabular-nums">{Math.round(r.share * 100)} %</span>
-                </div>
-                <div className="mt-1 h-1.5 rounded-full bg-[var(--grid)]">
-                  <div
-                    className="h-1.5 rounded-full"
-                    style={{ width: `${Math.max(2, r.share * 100)}%`, background: LANG_COLORS[r.lang] ?? OTHER_COLOR }}
-                  />
-                </div>
-              </li>
-            ))}
-            {langShare.length === 0 && <li className="text-sm text-[var(--text-3)]">Pas encore de données.</li>}
-          </ul>
-        </Panel>
-      </section>
-
-      <section className="mt-4">
-        <Panel title={`À surveiller (${alerts.length})`}>
-          {alerts.length === 0 ? (
-            <p className="text-sm text-[var(--text-2)]">✓ Rien à signaler : CI au vert, pas de PR en attente.</p>
-          ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {alerts.slice(0, 10).map((a, i) => (
-                <li key={i}>
-                  <AlertRow alert={a} />
+        {/* Graphiques + alertes */}
+        <section className="mt-6 grid gap-4 lg:grid-cols-3">
+          <Panel className="lg:col-span-2" title="Activité sur 12 semaines" right={<Legend />}>
+            <ActivityChart weekStarts={data.weekStarts} weekly={weekly} />
+          </Panel>
+          <Panel title="Langages (volume de code)">
+            <ul className="space-y-2.5">
+              {langShare.map((r) => (
+                <li key={r.lang} className="text-sm">
+                  <div className="flex justify-between text-[var(--text-2)]">
+                    <span className="text-[var(--text-1)]">{r.lang}</span>
+                    <span className="tabular-nums">{Math.round(r.share * 100)} %</span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-[var(--grid)]">
+                    <div
+                      className="h-1.5 rounded-full"
+                      style={{ width: `${Math.max(2, r.share * 100)}%`, background: LANG_COLORS[r.lang] ?? OTHER_COLOR }}
+                    />
+                  </div>
                 </li>
               ))}
+              {langShare.length === 0 && <li className="text-sm text-[var(--text-3)]">Pas encore de données.</li>}
             </ul>
-          )}
-        </Panel>
-      </section>
+          </Panel>
+        </section>
 
-      {/* Filtres */}
-      <section className="z-20 -mx-4 sm:sticky sm:top-0 mt-8 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un projet…"
-            className="h-9 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-sm text-[var(--text-1)] placeholder:text-[var(--text-3)] focus:border-[var(--accent)] focus:outline-none sm:w-60"
-          />
-          {allLangs.map(([l, n]) => {
-            const on = langs.includes(l);
-            return (
-              <button
-                key={l}
-                onClick={() => toggleLang(l)}
-                aria-pressed={on}
-                className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition ${
-                  on
-                    ? "border-[var(--text-2)] bg-[var(--surface-2)] text-[var(--text-1)]"
-                    : "border-[var(--border)] text-[var(--text-2)] hover:text-[var(--text-1)]"
-                }`}
-              >
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: langColor(l) }} />
-                {l}
-                <span className="text-[var(--text-3)]">{n}</span>
-              </button>
-            );
-          })}
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <Select value={status} onChange={setStatus} options={[["tous", "Tous statuts"], ["actif", "Actifs"], ["en pause", "En pause"], ["terminé", "Terminés"], ["archivé", "Archivés"]]} />
-            <Select value={sort} onChange={(v) => setSort(v as Sort)} options={[["activity", "Plus récents"], ["commits", "Plus de commits"], ["alerts", "Alertes d'abord"], ["name", "Nom A→Z"]]} />
-            <div className="flex rounded-full border border-[var(--border)] p-0.5 text-sm">
-              {(["cards", "table"] as View[]).map((v) => (
+        <section className="mt-4">
+          <Panel title={`À surveiller (${alerts.length})`}>
+            {alerts.length === 0 ? (
+              <p className="text-sm text-[var(--text-2)]">✓ Rien à signaler : CI au vert, pas de PR en attente.</p>
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {alerts.slice(0, 10).map((a, i) => (
+                  <li key={i}>
+                    <AlertRow alert={a} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </section>
+
+        {/* Filtres */}
+        <section className="z-20 -mx-4 sm:sticky sm:top-0 mt-8 border-b border-[var(--border)] bg-[var(--bg)]/85 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher un projet…"
+              className="h-9 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-sm text-[var(--text-1)] placeholder:text-[var(--text-3)] focus:border-[var(--accent)] sm:w-60"
+            />
+            {allLangs.map(([l, n]) => {
+              const on = langs.includes(l);
+              return (
                 <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  className={`rounded-full px-3 py-1 ${view === v ? "bg-[var(--surface-2)] text-[var(--text-1)]" : "text-[var(--text-3)]"}`}
+                  key={l}
+                  onClick={() => toggleLang(l)}
+                  aria-pressed={on}
+                  className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm transition ${
+                    on
+                      ? "border-[var(--text-2)] bg-[var(--surface-2)] text-[var(--text-1)]"
+                      : "border-[var(--border)] text-[var(--text-2)] hover:text-[var(--text-1)]"
+                  }`}
                 >
-                  {v === "cards" ? "Cartes" : "Tableau"}
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: langColor(l) }} />
+                  {l}
+                  <span className="text-[var(--text-3)]">{n}</span>
                 </button>
-              ))}
+              );
+            })}
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              <Select label="Filtrer par statut" value={status} onChange={setStatus} options={[["tous", "Tous statuts"], ["actif", "Actifs"], ["en pause", "En pause"], ["terminé", "Terminés"], ["archivé", "Archivés"]]} />
+              <Select label="Trier les projets" value={sort} onChange={(v) => setSort(v as Sort)} options={[["activity", "Plus récents"], ["commits", "Plus de commits"], ["alerts", "Alertes d'abord"], ["name", "Nom A→Z"]]} />
+              <div className="flex rounded-full border border-[var(--border)] p-0.5 text-sm">
+                {(["cards", "table"] as View[]).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setView(v)}
+                    className={`rounded-full px-3 py-1 ${view === v ? "bg-[var(--surface-2)] text-[var(--text-1)]" : "text-[var(--text-3)]"}`}
+                  >
+                    {v === "cards" ? "Cartes" : "Tableau"}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Projets */}
-      <section className="mt-6">
-        {filtered.length === 0 ? (
-          <p className="py-16 text-center text-[var(--text-3)]">Aucun projet ne correspond aux filtres.</p>
-        ) : view === "cards" ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((p) => (
-              <ProjectCard key={p.fullName} p={p} />
-            ))}
-          </div>
-        ) : (
-          <ProjectTable projects={filtered} />
-        )}
-      </section>
+        {/* Projets */}
+        <section className="mt-6">
+          {filtered.length === 0 ? (
+            <p className="py-16 text-center text-[var(--text-3)]">Aucun projet ne correspond aux filtres.</p>
+          ) : view === "cards" ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((p) => (
+                <ProjectCard key={p.fullName} p={p} />
+              ))}
+            </div>
+          ) : (
+            <ProjectTable projects={filtered} />
+          )}
+        </section>
 
-      <footer className="mt-16 text-center text-xs text-[var(--text-3)]">
-        Données GitHub{data.vercelConnected ? " et Vercel" : ""} · actualisées automatiquement toutes les heures.
-        Commits et PR « Claude » détectés via la mention Co-Authored-By / Claude Code ou une branche <code>claude/</code>.
-      </footer>
-    </div>
+        <footer className="mt-16 text-center text-xs text-[var(--text-3)]">
+          Données GitHub{data.vercelConnected ? " et Vercel" : ""} · actualisées automatiquement toutes les heures.
+          Commits et PR « Claude » détectés via la mention Co-Authored-By / Claude Code ou une branche <code>claude/</code>.
+        </footer>
+      </main>
+    </>
   );
 }
 
@@ -361,12 +364,13 @@ function Legend() {
   );
 }
 
-function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
+function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
     <select
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-1)] focus:border-[var(--accent)] focus:outline-none"
+      className="h-9 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-1)] focus:border-[var(--accent)]"
     >
       {options.map(([v, l]) => (
         <option key={v} value={v}>
@@ -377,7 +381,7 @@ function Select({ value, onChange, options }: { value: string; onChange: (v: str
   );
 }
 
-const STATUS_COLORS = { success: "#0aac23", failure: "#dc3c3d", running: "#fbb315", none: "#5b616b" } as const;
+const STATUS_COLORS = { success: "var(--pastille-ok)", failure: "var(--pastille-ko)", running: "var(--pastille-warn)", none: "var(--pastille-none)" } as const;
 const STATUS_ICON = { success: "✓", failure: "✕", running: "●", none: "–" } as const;
 
 function StatusDot({ state }: { state: keyof typeof STATUS_COLORS }) {
@@ -395,7 +399,7 @@ function StatusDot({ state }: { state: keyof typeof STATUS_COLORS }) {
 const CI_LABEL = { success: "CI OK", failure: "CI en échec", running: "CI en cours", none: "Pas de CI" };
 
 function AlertRow({ alert }: { alert: Alert }) {
-  const color = alert.level === "critical" ? "#dc3c3d" : alert.level === "warning" ? "#fbb315" : "#7d8490";
+  const color = alert.level === "critical" ? "var(--pastille-ko)" : alert.level === "warning" ? "var(--pastille-warn)" : "var(--pastille-none)";
   const icon = alert.level === "critical" ? "✕" : alert.level === "warning" ? "!" : "i";
   const body = (
     <div className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm hover:border-[var(--text-3)]">
@@ -418,9 +422,9 @@ function AlertRow({ alert }: { alert: Alert }) {
 }
 
 const STATUS_PILL: Record<Project["status"], string> = {
-  actif: "text-[#3fd35a] border-[#0aac23]/40",
+  actif: "text-[var(--ok)] border-[var(--ok)]/40",
   "en pause": "text-[var(--text-2)] border-[var(--border)]",
-  terminé: "text-[#9887ef] border-[#9887ef]/40",
+  terminé: "text-[var(--termine)] border-[var(--termine)]/40",
   archivé: "text-[var(--text-3)] border-[var(--border)]",
 };
 
@@ -492,7 +496,7 @@ function ProjectCard({ p }: { p: Project }) {
         <ul className="mt-3 space-y-1">
           {p.alerts.slice(0, 2).map((a, i) => (
             <li key={i} className="flex items-center gap-2 text-xs text-[var(--text-2)]">
-              <span style={{ color: a.level === "critical" ? "#ff6b6b" : a.level === "warning" ? "#fbb315" : "#7d8490" }}>
+              <span style={{ color: a.level === "critical" ? "var(--ko)" : a.level === "warning" ? "var(--warn)" : "var(--info)" }}>
                 {a.level === "critical" ? "✕" : a.level === "warning" ? "!" : "i"}
               </span>
               {a.message}

@@ -11,7 +11,7 @@ export const LANG_COLORS: Record<string, string> = {
 export const OTHER_COLOR = "#7d8490";
 export const langColor = (l: string | null | undefined) => (l && LANG_COLORS[l]) || OTHER_COLOR;
 
-export const SERIES = { claude: "#e76624", human: "#338ced" };
+export const SERIES = { claude: "var(--serie-claude)", human: "var(--serie-human)" };
 
 const rtf = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
 export function relative(iso: string | null | undefined, now: number) {
