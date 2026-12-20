@@ -1,8 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Barlow : polices du portfolio, licence SIL OFL (fonts/OFL.txt).
+const barlow = localFont({
+  variable: "--font-barlow",
+  src: [
+    { path: "./fonts/barlow-regular.woff2", weight: "400" },
+    { path: "./fonts/barlow-medium.woff2", weight: "500" },
+    { path: "./fonts/barlow-semibold.woff2", weight: "600" },
+  ],
+});
+const barlowTitre = localFont({
+  variable: "--font-barlow-titre",
+  src: [{ path: "./fonts/barlowsemicondensed-semibold.woff2", weight: "600" }],
+});
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -11,11 +24,11 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Dév. Claude", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = { themeColor: "#0d0f13", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#1c46c9", colorScheme: "light dark" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="fr" className={`${barlow.variable} ${barlowTitre.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

@@ -45,11 +45,11 @@ export function ActivityChart({ weekStarts, weekly }: Props) {
               {human > 0 && (
                 <path
                   d={roundedTop(x, yHumanTop, bw, y(0) - yHumanTop, w.claude > 0 ? 0 : 4)}
-                  fill={SERIES.human}
+                  style={{ fill: SERIES.human }}
                 />
               )}
               {w.claude > 0 && (
-                <path d={roundedTop(x, yClaudeTop, bw, yHumanTop - yClaudeTop - gap, 4)} fill={SERIES.claude} />
+                <path d={roundedTop(x, yClaudeTop, bw, yHumanTop - yClaudeTop - gap, 4)} style={{ fill: SERIES.claude }} />
               )}
               {(i % 2 === weekly.length % 2 || weekly.length < 8) && (
                 <text x={x + bw / 2} y={H - 6} textAnchor="middle" className="fill-[var(--text-3)] text-[10px]">
